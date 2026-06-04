@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnostic Agentique — Kalvi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://assets.calendly.com/assets/external/widget.css" rel="stylesheet">
+<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
+<style>
+  :root{
+    --ink:#f4f1ea; --ink2:#eceae2; --card:#ffffff; --line:#d9d2c6;
+    --paper:#141414; --muted:#57534c; --dim:#938e85;
+    --wine:#141414; --wine2:#141414; --wine-soft:#eceae2; --gold:#141414;
+    --green:#141414; --hair:#1a1a1a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Sora',system-ui,sans-serif;background:var(--ink);color:var(--paper);line-height:1.55;-webkit-font-smoothing:antialiased;
+    min-height:100vh}
+  /* FLUX (hors résultat) : tout tient sur un écran, aucun scroll */
+  html,body{height:100%}
+  body:not(.result-mode){height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  body:not(.result-mode) #app{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  body:not(.result-mode) #app .screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:10px 0;overflow:hidden;animation:fade .4s ease}
+  body:not(.result-mode) footer{display:none}
+  body.result-mode{overflow-y:auto}
+  .serif{font-family:'Fraunces',serif}
+  .wrap{max-width:680px;margin:0 auto;padding:0 22px}
+  .wide{max-width:860px}
+  /* top bar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 22px;max-width:860px;margin:0 auto}
+  .logo{font-family:'Fraunces',serif;font-weight:600;font-size:19px;letter-spacing:.01em}
+  .logo .k{color:var(--wine2)}
+  .progress-wrap{height:3px;background:var(--line);border-radius:3px;overflow:hidden;max-width:860px;margin:0 auto;width:calc(100% - 44px)}
+  body.result-mode .topbar,body.result-mode .progress-wrap{display:none}
+  body.landing-mode .progress-wrap{display:none}
+  .progress{height:100%;background:linear-gradient(90deg,var(--wine),var(--wine2));width:0;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+  /* screens */
+  .screen{padding:42px 0 70px;animation:fade .5s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  /* landing */
+  .eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--wine2);font-weight:600}
+  h1.hero{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4.4vw,44px);line-height:1.1;letter-spacing:-.01em;margin:14px 0 16px}
+  h1.hero em{font-style:italic;color:var(--gold)}
+  .sub{font-size:clamp(15px,2.1vw,18px);color:var(--muted);max-width:560px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 30px}
+  .pill{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 14px}
+  .pill b{color:var(--paper)}
+  .btn{display:inline-flex;align-items:center;gap:10px;background:var(--wine2);color:#fff;border:none;font-family:'Sora',sans-serif;font-weight:600;
+    font-size:16px;padding:16px 30px;border-radius:13px;cursor:pointer;transition:transform .15s,box-shadow .15s,background .15s;box-shadow:0 6px 18px -8px rgba(20,20,20,.35)}
+  .btn:hover{transform:translateY(-2px);background:#000;box-shadow:0 12px 28px -10px rgba(20,20,20,.45)}
+  .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--paper);box-shadow:none}
+  .btn.ghost:hover{border-color:var(--wine2);background:transparent}
+  .proof{margin-top:18px;font-size:13px;color:var(--dim)}
+  .proof b{color:var(--muted)}
+  .landing-center{text-align:center;max-width:620px;margin:0 auto}
+  .landing-center .sub{margin-left:auto;margin-right:auto;margin-bottom:30px}
+  .landing-center .pills{justify-content:center;margin-top:16px}
+  .hero-illus{display:flex;justify-content:center;margin:4px auto 18px}
+  .illus-hero{width:100%;max-width:340px;margin:0 auto}
+  .illus-hero svg{display:block;width:100%;height:auto}
+  /* mobile : compresser le haut de la landing pour voir le bouton sans scroller */
+  @media(max-width:560px){
+    body.landing-mode .hero-illus{margin:0 auto 8px}
+    body.landing-mode .illus-hero{max-width:196px}
+    body.landing-mode h1.hero{margin:8px 0 10px}
+    body.landing-mode .eyebrow{font-size:11px}
+    body.landing-mode .landing-center .sub{margin-bottom:16px}
+    /* compaction générale du flux pour tenir sans scroll */
+    h2.q{font-size:22px;margin-bottom:6px}
+    .qsub{font-size:14px;margin-bottom:14px}
+    .qcount{margin-bottom:9px;font-size:11px}
+    .opts{gap:9px}
+    .opt{padding:13px 16px;font-size:14.5px}
+    .opt .emoji{font-size:19px}
+    .gate-card{padding:22px 18px}
+    .gate-card h2{font-size:22px}
+    .gate-form{gap:9px}
+    .gate-card p{font-size:14px;margin-bottom:16px}
+    .cpbar{height:32px} .cpbar .seg{font-size:10px;padding:0 3px}
+  }
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;margin-top:8px}
+  @media(max-width:820px){.hero-grid{grid-template-columns:1fr;gap:28px}}
+  .hero-visual{display:flex;justify-content:center}
+  .illus-frame{background:#fff;border:1.5px solid var(--hair);border-radius:24px;padding:22px 22px 16px;box-shadow:7px 7px 0 rgba(20,20,20,.10);width:100%;max-width:380px}
+  .illus-frame svg{display:block;width:100%;height:auto}
+  .illus-cap{text-align:center;font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .illus-cap b{color:var(--paper)}
+  /* question */
+  .qcount{font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--wine2);font-weight:600;margin-bottom:14px}
+  h2.q{font-family:'Fraunces',serif;font-weight:500;font-size:clamp(24px,4vw,34px);line-height:1.18;letter-spacing:-.01em;margin-bottom:8px}
+  .qsub{color:var(--muted);font-size:15px;margin-bottom:26px}
+  .opts{display:flex;flex-direction:column;gap:11px;margin-top:8px}
+  .opt{display:flex;align-items:center;gap:14px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:17px 19px;cursor:pointer;
+    transition:border-color .15s,background .15s,transform .12s;text-align:left;font-size:15.5px;color:var(--paper);width:100%;font-family:inherit}
+  .opt:hover{border-color:var(--hair);background:#f0ede4;transform:translateX(3px)}
+  .opt.sel{border-color:var(--wine2);background:var(--wine-soft)}
+  .opt .emoji{font-size:22px;flex-shrink:0}
+  .opt . rank{margin-left:auto;font-family:'Sora';font-size:12px;color:var(--dim)}
+  input.txt{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px 19px;color:var(--paper);font-family:inherit;font-size:16px;outline:none;transition:border-color .15s}
+  input.txt:focus{border-color:var(--wine2)}
+  input.txt::placeholder{color:var(--dim)}
+  .navrow{display:flex;gap:12px;margin-top:26px;align-items:center}
+  .back{background:none;border:none;color:var(--dim);font-family:inherit;font-size:14px;cursor:pointer;padding:8px}
+  .back:hover{color:var(--muted)}
+  /* gate */
+  .gate-card{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:34px 30px;text-align:center}
+  .gate-score{font-family:'Fraunces',serif;font-size:60px;font-weight:600;color:var(--wine2);line-height:1}
+  .gate-card h2{font-family:'Fraunces',serif;font-weight:500;font-size:26px;margin:14px 0 8px}
+  .gate-card p{color:var(--muted);font-size:15px;max-width:420px;margin:0 auto 22px}
+  .gate-form{display:flex;flex-direction:column;gap:11px;margin:18px 0 8px}
+  .tel-row{display:flex;gap:9px}
+  .tel-row .tel-prefix{flex:0 0 104px;width:104px;cursor:pointer;background:var(--card);appearance:auto}
+  .tel-row #g_tel{flex:1 1 auto;min-width:0}
+  .consent{display:flex;align-items:flex-start;gap:9px;text-align:left;font-size:12px;color:var(--muted);margin:2px 0 14px;cursor:pointer;line-height:1.4}
+  .consent input{margin-top:1px;flex:0 0 auto;width:16px;height:16px;accent-color:var(--wine2);cursor:pointer}
+  .consent.err{color:var(--wine2)} .consent.err input{outline:2px solid var(--wine2);outline-offset:1px}
+  .spinner{width:54px;height:54px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--wine2);margin:0 auto;animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .cpbar{height:38px;border-radius:9px;overflow:hidden;display:flex;border:1px solid var(--line);margin:18px 0 6px}
+  .cpbar .seg{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;padding:0 4px}
+  .cpbar .seg.l{background:var(--wine2);color:#fff} .cpbar .seg.r{background:#e6e2d9;color:var(--muted)}
+  .cpmark{font-family:'Sora';font-size:12.5px;color:var(--gold);margin-top:6px}
+  .gauge{height:16px;background:var(--line);border-radius:9px;overflow:hidden;margin:16px 0 6px}
+  .gauge .fill{height:100%;background:linear-gradient(90deg,var(--wine),var(--wine2));transition:width .6s ease}
+  /* result */
+  .result-section{margin:0 0 40px}
+  .rs-label{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--wine2);font-weight:600;margin-bottom:12px}
+  .verdict{text-align:center;padding:20px 0 8px}
+  .verdict .profile{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(32px,6vw,50px);line-height:1.05;margin:6px 0}
+  .verdict .ptruth{font-size:17px;color:var(--gold);font-style:italic;font-family:'Fraunces',serif;margin-bottom:22px}
+  .matur{font-size:15px;color:var(--muted)}
+  .matur b{font-family:'Fraunces',serif;color:var(--paper);font-size:22px}
+  .radar-box{display:flex;justify-content:center;margin:18px 0}
+  .card-blk{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:24px 26px;margin:14px 0}
+  .card-blk.wine{border:1.5px solid var(--hair);background:#fff}
+  h3.rh{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(22px,3.6vw,30px);line-height:1.15;margin-bottom:6px}
+  .blockage{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .blockage:last-child{border-bottom:none}
+  .blockage .bk-name{font-weight:600;font-size:16px}
+  .blockage .bk-desc{font-size:13px;color:var(--muted);margin-top:2px}
+  .blockage .bk-cost{font-family:'Fraunces',serif;font-size:22px;color:var(--wine2);white-space:nowrap;font-weight:600;text-align:right}
+  .blockage .bk-cost span{display:block;font-family:'Sora';font-size:11px;color:var(--dim);font-weight:400}
+  .agent-list{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+  .agent{display:flex;gap:14px;align-items:flex-start;background:var(--ink2);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+  .agent.prio{border-color:var(--hair)}
+  .agent .ic{width:38px;height:38px;border-radius:10px;background:var(--ink2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+  .agent .an{font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .agent .tag-prio{font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--wine2);color:#fff;padding:2px 8px;border-radius:20px;font-weight:600}
+  .agent .au{font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .roi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
+  @media(max-width:560px){.roi-grid{grid-template-columns:1fr}}
+  .roi{background:var(--ink2);border:1px solid var(--line);border-radius:13px;padding:18px 16px;text-align:center}
+  .roi .v{font-family:'Fraunces',serif;font-size:30px;font-weight:600;color:var(--gold);line-height:1}
+  .roi .l{font-size:12.5px;color:var(--muted);margin-top:7px}
+  .kpi{padding:16px 0;border-bottom:1px solid var(--line)}
+  .kpi:last-child{border-bottom:none}
+  .kpi .kt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .kpi .kn{font-weight:600;font-size:16px}
+  .kpi .kv{font-family:'Fraunces',serif;font-size:22px;color:var(--wine2);font-weight:600}
+  .kpi .kd{font-size:13px;color:var(--muted);margin-top:5px}
+  .vision-quote{font-family:'Fraunces',serif;font-style:italic;font-size:clamp(20px,3.4vw,28px);line-height:1.35;color:var(--paper);text-align:center;padding:6px 0}
+  .vision-quote span{color:var(--gold)}
+  .valoriz{font-size:15.5px;color:var(--muted);line-height:1.7}
+  .valoriz b{color:var(--paper)}
+  .cta-final{text-align:center;padding:36px 26px;background:#fff;border:1.5px solid var(--hair);border-radius:22px;margin-top:30px}
+  .cta-final h3{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(24px,4vw,34px);margin-bottom:10px;line-height:1.12}
+  .cta-final p{color:var(--muted);font-size:15px;max-width:440px;margin:0 auto 22px}
+  /* diagram */
+  .diagram-box{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:14px;overflow-x:auto;margin-top:6px}
+  svg.dia{display:block;width:100%;min-width:560px;height:auto}
+  svg.dia.mini{min-width:280px;max-width:340px;margin:0 auto}
+  svg .dn{opacity:0;animation:appear .55s ease forwards}
+  @keyframes appear{to{opacity:1}}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
+  /* result v2 */
+  .situation{font-size:15px;color:var(--muted);line-height:1.7;max-width:580px;margin:20px auto 0;text-align:center}
+  .cost-lines{margin:6px 0}
+  .cl{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+  .cl:last-child{border-bottom:none}
+  .cl b{color:var(--paper);font-family:'Fraunces',serif;font-size:16px;white-space:nowrap}
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+  @media(max-width:640px){.steps3{grid-template-columns:1fr}}
+  .step3{background:var(--ink2);border:1px solid var(--line);border-radius:15px;padding:20px 18px}
+  .stepnum{width:34px;height:34px;border-radius:50%;background:var(--wine2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-family:'Fraunces',serif;font-size:17px;margin-bottom:12px}
+  .st-h{font-weight:600;font-size:16px}
+  .st-v{font-family:'Fraunces',serif;font-size:25px;color:var(--gold);margin:7px 0;line-height:1}
+  .st-d{font-size:13px;color:var(--muted);line-height:1.5}
+  .schema-block{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0 4px}
+  @media(max-width:680px){.schema-block{grid-template-columns:1fr}}
+  .sc-title{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;font-weight:600;text-align:center}
+  .sc-title.avant{color:var(--dim)} .sc-title.apres{color:var(--gold)}
+  .benefits{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;justify-content:center}
+  .benefit{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:22px;padding:8px 14px}
+  .benefit span{font-size:15px}
+  .acard{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px 19px;margin-bottom:12px}
+  .acard .ic{width:40px;height:40px;border-radius:11px;background:var(--ink2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .acard-body{flex:1;min-width:0}
+  .acard .an{font-weight:600;font-size:16px}
+  .acard .au{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .acard-meta{display:flex;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+  .acard-meta .roi{color:var(--gold);font-weight:600}
+  footer{text-align:center;padding:30px 0 60px;color:var(--dim);font-size:12px}
+  .small-note{font-size:12px;color:var(--dim);margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo" id="brand"><!-- ton logo ici --></div>
+  <div id="step-ind" style="font-family:Sora;font-size:12px;color:var(--dim)"></div>
+</div>
+<div class="progress-wrap"><div class="progress" id="bar"></div></div>
+
+<div id="app"></div>
+
+<footer>Kalvi AI — Diagnostic Agentique · © 2026</footer>
+
+<script>
+/* ---------------- DATA ---------------- */
+const QUESTIONS = [
+  // BLOC 1 — Profil
+  { id:'type', count:"Ton profil", q:"Tu es :",
+    options:[
+      {t:"Commerçant", v:"commerce"},
+      {t:"Artisan", v:"btp"},
+      {t:"Prestataire de services", v:"conseil"},
+      {t:"Agence / marketing", v:"agence"},
+      {t:"Industriel / BTP", v:"industrie"},
+      {t:"Autre", v:"autre"},
+    ]},
+  { id:'douleur', count:"Ton quotidien",
+    q:"Qu'est-ce qui te prend le plus de temps ?",
+    qA:{ employes:"Que déléguerais-tu en premier à des employés IA ?",
+         agi:"Que déléguerais-tu en premier à des employés IA ?" },
+    options:[
+      {e:"🧲", t:"Trouver des clients", focus:"acquisition"},
+      {e:"📞", t:"Qualifier et closer", focus:"sales"},
+      {e:"🚀", t:"Produire et livrer", focus:"delivery"},
+      {e:"⚙️", t:"Gérer l'administratif", focus:"ops"},
+      {e:"📊", t:"Suivre mes chiffres", focus:"data"},
+    ]},
+  { id:'taille', count:"Ton équipe", q:"Quelle est la taille de ton équipe ?",
+    options:[
+      {t:"Solo", v:"solo"},{t:"2 à 10", v:"2-10"},
+      {t:"11 à 50", v:"11-50"},{t:"Plus de 50", v:"50+"},
+    ]},
+  { id:'cdi', count:"Tes salariés", q:"Parmi eux, combien sont en CDI ?",
+    options:[
+      {t:"Aucun", v:"0"},{t:"1 à 3", v:"1-3"},{t:"4 à 10", v:"4-10"},{t:"Plus de 10", v:"10+"},
+    ]},
+  { id:'ca', count:"Ton chiffre d'affaires", q:"Quel est ton chiffre d'affaires mensuel ?",
+    options:[
+      {t:"Moins de 10 000 €", v:"<10K"},{t:"10 000 – 30 000 €", v:"10-30K"},
+      {t:"30 000 – 100 000 €", v:"30-100K"},{t:"Plus de 100 000 €", v:"100K+"},
+    ]},
+  // ----- teaser après cette question -----
+  // BLOC 2 — Diagnostic chaîne de valeur (scoré)
+  { id:'acquisition', scored:true, axis:"acquisition", count:"Diagnostic · Acquisition",
+    q:"Comment trouves-tu tes nouveaux clients ?",
+    options:[
+      {t:"Au bouche-à-oreille", v:0},
+      {t:"En prospectant manuellement", v:1},
+      {t:"Via de la publicité ou un prestataire", v:2},
+      {t:"Avec un système automatisé et suivi", v:3},
+    ]},
+  { id:'sales', scored:true, axis:"sales", count:"Diagnostic · Vente",
+    q:"Quand un prospect te contacte, comment ça se gère ?",
+    options:[
+      {t:"Je gère tout moi-même", v:0},
+      {t:"Quelqu'un s'en occupe, sans méthode fixe", v:1},
+      {t:"On a un process, mais des leads se perdent", v:2},
+      {t:"Qualification et relances structurées", v:3},
+    ]},
+  // ----- checkpoint 1 après cette question -----
+  { id:'delivery', scored:true, axis:"delivery", count:"Diagnostic · Livraison",
+    q:"Comment se passe la livraison de ce que tu vends (produit, prestation, chantier) ?",
+    options:[
+      {t:"Tout repose sur moi", v:0},
+      {t:"Sur des habitudes, rien d'écrit", v:1},
+      {t:"Sur des process écrits, faits à la main", v:2},
+      {t:"Sur des process outillés, presque sans moi", v:3},
+    ]},
+  { id:'ops', scored:true, axis:"ops", count:"Diagnostic · Opérations",
+    q:"Comment gères-tu l'admin et la facturation ?",
+    options:[
+      {t:"À la main, au cas par cas", v:0},
+      {t:"Avec quelques modèles", v:1},
+      {t:"À moitié automatisé", v:2},
+      {t:"Entièrement automatisé", v:3},
+    ]},
+  { id:'data', scored:true, axis:"data", count:"Diagnostic · Pilotage",
+    q:"Comment suis-tu tes chiffres ?",
+    options:[
+      {t:"De tête, sans outil", v:0},
+      {t:"Sur un fichier Excel", v:1},
+      {t:"Sur plusieurs tableaux séparés", v:2},
+      {t:"Sur un tableau de bord centralisé", v:3},
+    ]},
+  { id:'dependance', scored:true, axis:"ops_dep", count:"Ton organisation",
+    q:"Si tu t'absentes deux semaines, que se passe-t-il ?",
+    options:[
+      {t:"Tout s'arrête", v:0},{t:"Tout ralentit fortement", v:1},
+      {t:"Ça tourne avec des ratés", v:2},{t:"Ça tourne normalement", v:3},
+    ]},
+  // ----- checkpoint 2 après cette question (dépendance) -----
+  { id:'intention', count:"Dernière étape",
+    q:"Où en es-tu sur les employés IA ?",
+    qA:{ aiact:"Où en es-tu pour mettre ton entreprise en règle ?" },
+    options:[
+      {t:"Je me renseigne", v:"C"},
+      {t:"Je veux m'y mettre cette année", v:"B"},
+      {t:"Je cherche une solution maintenant", v:"A"},
+    ]},
+];
+
+const AGENTS = {
+  acquisition:{ name:"Employé Prospection", emoji:"🧲",
+    uc:{ agence:"déniche les boîtes qui viennent de lever des fonds ou recrutent, et les contacte sur LinkedIn + mail avant tes concurrents",
+         formation:"identifie les entreprises avec des besoins de montée en compétences et engage les RH/dirigeants à ta place",
+         conseil:"repère les boîtes en croissance ou en transformation et ouvre la conversation pour toi, 24/7",
+         commerce:"identifie tes clients pros à fort potentiel et relance automatiquement tes acheteurs récurrents",
+         immobilier:"déniche les propriétaires en intention de vente et les contacte avant les autres agences",
+         btp:"repère les appels d'offres et chantiers pertinents et prépare tes prises de contact",
+         industrie:"identifie les donneurs d'ordre de ton secteur et engage la conversation à ta place",
+         autre:"identifie tes prospects idéaux et les contacte par LinkedIn + mail en continu, sans que tu lèves le petit doigt" }},
+  sales:{ name:"Employé Commercial", emoji:"📞",
+    uc:{ agence:"qualifie chaque lead entrant, prépare ta fiche de call et relance ceux qui ne répondent pas — ton pipe reste toujours propre",
+         formation:"qualifie les demandes de formation, vérifie l'éligibilité OPCO et book les RDV automatiquement",
+         conseil:"pré-qualifie chaque prospect, prépare le brief de ton call et relance jusqu'à la signature",
+         autre:"qualifie, book et relance tes leads tout seul — tu n'arrives en call que sur du chaud" }},
+  delivery:{ name:"Employé Production", emoji:"🚀",
+    uc:{ agence:"orchestre la production de chaque livrable, checke la qualité et te signale les retards avant qu'ils explosent",
+         formation:"prépare les supports, suit l'avancement des stagiaires et gère la logistique de chaque session",
+         conseil:"structure tes livrables, prépare les rendus clients et garde chaque mission dans les temps",
+         autre:"orchestre ta production de A à Z et te libère du suivi opérationnel quotidien" }},
+  ops:{ name:"Employé Opérations", emoji:"⚙️",
+    uc:{ agence:"gère l'onboarding de chaque nouveau client, sort les factures et relance les impayés automatiquement",
+         formation:"automatise les conventions, les émargements, la facturation OPCO et le suivi administratif Qualiopi",
+         conseil:"gère les contrats, la facturation et les relances pour que tu ne touches plus jamais à l'admin",
+         autre:"prend en charge onboarding, admin, facturation et relances de paiement — sans toi" }},
+  data:{ name:"Employé Pilotage", emoji:"📊",
+    uc:{ agence:"centralise ton CA, ton pipe, tes marges par client et t'envoie ton dashboard chaque matin sur Telegram",
+         formation:"suit ton taux de remplissage, ta marge par session et tes indicateurs Qualiopi en temps réel",
+         conseil:"consolide ta rentabilité par mission et te montre où tu gagnes (et perds) vraiment de l'argent",
+         autre:"centralise tous tes chiffres dans un tableau de bord vivant — tu pilotes sur des faits, pas au feeling" }},
+};
+const AXIS_LABEL = { acquisition:"Acquisition", sales:"Vente", delivery:"Livraison", ops:"Opérations", data:"Pilotage" };
+
+const CA_ANNUAL = {'<10K':72000,'10-30K':240000,'30-100K':720000,'100K+':1800000};
+const TEAM_COUNT = {'solo':1,'2-5':3,'6-15':10,'16-50':30,'50+':60};
+const TEAM_MULT  = {'solo':1,'2-10':3,'11-50':8,'50+':15};
+const HOURS_MAP  = {0:8,1:5,2:2,3:0};
+const RATE = 45; // €/h chargé
+const WEEKS = 45;
+
+/* ---------------- STATE ---------------- */
+const state = { screen:'landing', qi:0, answers:{}, contact:{} };
+const CALENDLY_URL = "https://calendly.com/d/cxym-mq9-6fh/audit-ia-kalvi";
+
+/* ---------------- ANGLES (3 variantes ?v=) ---------------- */
+const ANGLES = {
+  employes: {
+    key:'employes',
+    eyebrow:"Diagnostic gratuit · 2 minutes",
+    title:`Découvre ce qu'une équipe d'<em>employés IA</em> peut apporter à ta boîte.`,
+    sub:"En 2 minutes, découvre ce qui te coûte le plus aujourd'hui — et comment t'en libérer.",
+    button:"Démarrer mon diagnostic →",
+    proof:"Sans jargon. Sans engagement. Juste ton plan.",
+    caption:`Aujourd'hui, <b>tout retombe sur toi.</b>`
+  },
+  aiact: {
+    key:'aiact',
+    eyebrow:"Diagnostic de préparation IA · 2 minutes",
+    title:`L'<em>AI Act</em> arrive. Ton entreprise est-elle prête ou <em>non conforme</em> ?`,
+    sub:"En 2 minutes, découvre où tu es exposé. La plupart des dirigeants se trompent.",
+    button:"Vérifier mon exposition →",
+    proof:"Confidentiel. Sans engagement. 2 minutes.",
+    caption:`La réglementation change. <b>Ton entreprise est-elle prête ?</b>`
+  },
+  agi: {
+    key:'agi',
+    eyebrow:"Diagnostic stratégique · 2 minutes",
+    title:`L'<em>AGI</em> arrive plus vite que prévu. Ton business sera-t-il <em>en danger</em> ?`,
+    sub:"En 2 minutes, découvre de quel côté ton business va basculer.",
+    button:"Évaluer ma préparation →",
+    proof:"2 minutes. Résultat immédiat. Sans engagement.",
+    caption:`Le monde change vite. <b>Et ton business ?</b>`
+  }
+};
+const ANGLE = ANGLES[new URLSearchParams(location.search).get('v')] || ANGLES.employes;
+/* résout un champ de question selon l'angle : Q.<field>A?.[angle] sinon Q.<field> */
+function av(Q, field){ const m=Q[field+'A']; return (m && m[ANGLE.key]!==undefined) ? m[ANGLE.key] : Q[field]; }
+
+/* ---------------- AIRTABLE ---------------- */
+async function atSave(R){
+  try{
+    const c=state.contact;
+    await fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'create',fields:{
+        'Nom':c.nom,'Email':c.email,'Téléphone':c.tel,'Statut':'Nouveau',
+        'Canal d\'acquisition':'Quiz Diagnostic','Campagne':'Diagnostic Agentique',
+        'Réponses formulaire':dumpFull(R,c.societe)
+      }})});
+  }catch(e){ /* silencieux — ne bloque pas l'UX */ }
+}
+function dumpFull(R,societe){
+  const a=state.answers;
+  const tag={A:'A — cherche activement',B:'B — cette année',C:'C — curieux'}[a.intention]||a.intention;
+  return `DIAGNOSTIC AGENTIQUE
+Variante : ${ANGLE.key}
+Société : ${societe||'-'}
+Profil : ${PROFILES[R.profile].name} (maturité ${R.maturity}%)
+Tag intention : ${tag}
+---
+Douleur n°1 : ${a.douleur}
+Type : ${a.type} | Équipe : ${a.taille} | CDI : ${a.cdi||'-'} | CA : ${a.ca}
+---
+Scores : Acquisition ${R.pct.acquisition}% · Vente ${R.pct.sales}% · Delivery ${R.pct.delivery}% · Ops ${R.pct.ops}% · Pilotage ${R.pct.data}%
+ROI estimé : ${fmt(R.eurosYear)}€/an · ${R.hoursWeek}h/sem · ${R.etp.toFixed(1)} ETP
+KPIs : Rev/emp ${fmt(R.revPerEmp)}→${fmt(R.revProj)} · Autom ${R.automNow}%→${R.automTarget}% · Temps dégagé ${R.founderHours}h/sem`;
+}
+
+/* ---------------- HELpers ---------------- */
+const app = document.getElementById('app');
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+function totalSteps(){ return QUESTIONS.length; }
+function setProgress(){
+  let p = 0;
+  if(state.screen==='landing') p=0;
+  else if(state.screen==='result') p=100;
+  else {
+    const n=QUESTIONS.length;
+    const t=Math.min(1, state.qi/(n-1));
+    const eased=t*t*(3-2*t);            // ease-in-out : ralentit début/fin, accélère au milieu
+    p = 12 + (90-12)*eased;             // head-start 12%, plafond 90% (tension avant le résultat)
+  }
+  document.getElementById('bar').style.width = p+'%';
+  // aucune indication du nombre de questions — la jauge seule
+}
+
+/* ---------------- RENDER ---------------- */
+function render(){
+  setProgress();
+  document.body.classList.toggle('result-mode', state.screen==='result');
+  document.body.classList.toggle('landing-mode', state.screen==='landing');
+  document.documentElement.style.overflow = (state.screen==='result') ? '' : 'hidden';
+  if(state.screen==='landing') return renderLanding();
+  if(state.screen==='teaser') return renderTeaser();
+  if(state.screen==='cp1') return renderCheckpoint('cp1');
+  if(state.screen==='cp2') return renderCheckpoint('cp2');
+  if(state.screen==='loading') return renderLoading();
+  if(state.screen==='gate') return renderGate();
+  if(state.screen==='result') return renderResult();
+  return renderQuestion();
+}
+
+function renderLanding(){
+  app.innerHTML = `<div class="screen"><div class="wrap landing-center">
+    <div class="hero-illus">${angleIllus()}</div>
+    <div class="eyebrow">${ANGLE.eyebrow}</div>
+    <h1 class="hero">${ANGLE.title}</h1>
+    <p class="sub">${ANGLE.sub}</p>
+    <button class="btn" onclick="start()">${ANGLE.button}</button>
+    <div class="pills"><span class="pill"><b>2 min</b> chrono</span><span class="pill">Résultat <b>immédiat</b></span><span class="pill">100% <b>gratuit</b></span></div>
+    <div class="proof">${ANGLE.proof}</div>
+  </div></div>`;
+}
+function stressedFounderIllustration(cap){
+  const tasks=[{x:64,y:46,t:'Emails'},{x:180,y:32,t:'Relances'},{x:296,y:46,t:'Factures'},{x:52,y:112,t:'Support'},{x:308,y:112,t:'Admin'},{x:180,y:100,t:'Reporting'}];
+  const hx=180, hy=196;
+  let bubbles='';
+  tasks.forEach((tk,i)=>{ const w=tk.t.length*7+22;
+    bubbles+=`<g class="dn" style="animation-delay:${(0.1+i*0.1).toFixed(2)}s">
+      <rect x="${tk.x-w/2}" y="${tk.y-13}" width="${w}" height="26" rx="13" fill="#fff" stroke="#c5beb2" stroke-width="1.2"/>
+      <text x="${tk.x}" y="${tk.y+4}" fill="#57534c" font-size="11" font-family="Sora" text-anchor="middle">${tk.t}</text>
+      <line x1="${tk.x}" y1="${tk.y+13}" x2="${(hx+(tk.x-hx)*0.2).toFixed(0)}" y2="160" stroke="#cfc8bc" stroke-width="1.1" marker-end="url(#down)"/>
+    </g>`;
+  });
+  return `<div class="illus-hero"><svg viewBox="0 0 360 300" class="dia-anim" role="img" aria-label="dirigeant débordé">
+    <defs><marker id="down" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1,1 L7,4 L1,7" fill="none" stroke="#b8b2a6" stroke-width="1.2"/></marker></defs>
+    ${bubbles}
+    <line x1="152" y1="168" x2="145" y2="161" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="208" y1="168" x2="215" y2="161" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="162" y1="160" x2="158" y2="152" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="198" y1="160" x2="202" y2="152" stroke="#141414" stroke-width="1.4" stroke-linecap="round"/>
+    <g class="dn" style="animation-delay:0s">
+      <circle cx="${hx}" cy="${hy}" r="22" fill="#141414"/>
+      <path d="M146,264 Q146,226 180,226 Q214,226 214,264 Z" fill="#141414"/>
+    </g>
+  </svg><div class="illus-cap">${cap||"Aujourd'hui, <b>tout retombe sur toi.</b>"}</div></div>`;
+}
+
+function angleIllus(){
+  if(ANGLE.key==='aiact') return illusAiAct(ANGLE.caption);
+  if(ANGLE.key==='agi')   return illusAgi(ANGLE.caption);
+  return stressedFounderIllustration(ANGLE.caption);
+}
+
+/* emblème : cercle de 12 étoiles (UE) */
+function euStars(sx,sy){ let s=''; for(let i=0;i<12;i++){const a=i*Math.PI/6;
+  s+=`<text x="${(sx+12*Math.cos(a)).toFixed(1)}" y="${(sy+12*Math.sin(a)+2.3).toFixed(1)}" font-size="6.5" fill="#141414" text-anchor="middle">★</text>`;}
+  return s; }
+
+/* B · AI Act — carte-article style découpe de presse (règlement UE) */
+function illusAiAct(cap){
+  return `<div class="illus-hero"><svg viewBox="0 0 360 318" class="dia-anim" role="img" aria-label="article — Règlement IA européen">
+    <g transform="rotate(-2 180 168)">
+      <rect x="54" y="44" width="262" height="250" rx="6" fill="#efe9df"/>
+      <rect x="46" y="36" width="262" height="250" rx="6" fill="#fff" stroke="#d9d2c6" stroke-width="1.4"/>
+      <g class="dn" style="animation-delay:.1s">
+        <rect x="62" y="52" width="92" height="17" rx="8.5" fill="#141414"/>
+        <text x="108" y="64" font-size="9" font-family="Sora" font-weight="600" fill="#fff" text-anchor="middle" letter-spacing=".06em">RÈGLEMENT UE</text>
+        ${euStars(278,60)}
+        <line x1="62" y1="80" x2="292" y2="80" stroke="#e7e2d8" stroke-width="1.2"/>
+      </g>
+      <g class="dn" style="animation-delay:.2s">
+        <text x="62" y="108" font-size="20" font-family="Fraunces" font-weight="600" fill="#141414">Le Règlement IA</text>
+        <text x="62" y="132" font-size="20" font-family="Fraunces" font-weight="600" fill="#141414">est entré en vigueur</text>
+      </g>
+      <rect x="62" y="146" width="230" height="5" rx="2.5" fill="#e7e2d8"/>
+      <rect x="62" y="158" width="208" height="5" rx="2.5" fill="#e7e2d8"/>
+      <g class="dn" style="animation-delay:.34s">
+        <rect x="62" y="172" width="230" height="44" rx="4" fill="rgba(20,20,20,.06)"/>
+        <rect x="62" y="172" width="3.5" height="44" fill="#141414"/>
+        <text x="74" y="190" font-size="11" font-family="Sora" font-weight="600" fill="#141414">Sanctions jusqu'à 7% du</text>
+        <text x="74" y="206" font-size="11" font-family="Sora" font-weight="600" fill="#141414">chiffre d'affaires mondial.</text>
+      </g>
+      <rect x="62" y="230" width="230" height="5" rx="2.5" fill="#e7e2d8"/>
+      <rect x="62" y="242" width="150" height="5" rx="2.5" fill="#e7e2d8"/>
+    </g>
+  </svg><div class="illus-cap">${cap||"La réglementation change. <b>Es-tu prêt ?</b>"}</div></div>`;
+}
+
+/* C · AGI — carte-article style découpe de presse (rapport AI 2027) */
+function illusAgi(cap){
+  return `<div class="illus-hero"><svg viewBox="0 0 360 318" class="dia-anim" role="img" aria-label="article — rapport AI 2027">
+    <g transform="rotate(-2 180 168)">
+      <rect x="54" y="44" width="262" height="250" rx="6" fill="#efe9df"/>
+      <rect x="46" y="36" width="262" height="250" rx="6" fill="#fff" stroke="#d9d2c6" stroke-width="1.4"/>
+      <g class="dn" style="animation-delay:.1s">
+        <rect x="62" y="52" width="118" height="17" rx="8.5" fill="#141414"/>
+        <text x="121" y="64" font-size="9" font-family="Sora" font-weight="600" fill="#fff" text-anchor="middle" letter-spacing=".05em">AI 2027 · RAPPORT</text>
+        <g transform="rotate(-11 278 60)">
+          <rect x="252" y="49" width="52" height="22" rx="3" fill="none" stroke="#141414" stroke-width="1.6"/>
+          <text x="278" y="64" font-size="13" font-family="Fraunces" font-weight="700" fill="#141414" text-anchor="middle">2027</text>
+        </g>
+        <line x1="62" y1="80" x2="292" y2="80" stroke="#e7e2d8" stroke-width="1.2"/>
+      </g>
+      <g class="dn" style="animation-delay:.2s">
+        <text x="62" y="108" font-size="20" font-family="Fraunces" font-weight="600" fill="#141414">L'AGI pourrait</text>
+        <text x="62" y="132" font-size="20" font-family="Fraunces" font-weight="600" fill="#141414">arriver dès 2027</text>
+      </g>
+      <rect x="62" y="146" width="230" height="5" rx="2.5" fill="#e7e2d8"/>
+      <rect x="62" y="158" width="206" height="5" rx="2.5" fill="#e7e2d8"/>
+      <g class="dn" style="animation-delay:.34s">
+        <rect x="62" y="172" width="230" height="44" rx="4" fill="rgba(20,20,20,.06)"/>
+        <rect x="62" y="172" width="3.5" height="44" fill="#141414"/>
+        <text x="74" y="190" font-size="11" font-family="Sora" font-weight="600" fill="#141414">Des secteurs entiers</text>
+        <text x="74" y="206" font-size="11" font-family="Sora" font-weight="600" fill="#141414">automatisés en quelques mois.</text>
+      </g>
+      <rect x="62" y="230" width="230" height="5" rx="2.5" fill="#e7e2d8"/>
+      <rect x="62" y="242" width="162" height="5" rx="2.5" fill="#e7e2d8"/>
+    </g>
+  </svg><div class="illus-cap">${cap||"Le monde change vite. <b>Et ton business ?</b>"}</div></div>`;
+}
+
+function renderQuestion(){
+  const Q = QUESTIONS[state.qi];
+  const cur = state.answers[Q.id];
+  const opts = av(Q,'options');
+  let body = '';
+  if(Q.type==='text'){
+    body = `<input class="txt" id="txtin" placeholder="${Q.placeholder}" value="${cur?cur.replace(/"/g,'&quot;'):''}" />`;
+  } else {
+    body = `<div class="opts">` + opts.map((o,i)=>{
+      const sel = (cur!==undefined && cur!==null && (cur===o.v || cur===o.focus || cur===o.t)) ? 'sel':'';
+      return `<button class="opt ${sel}" onclick="pick(${i})"><span class="emoji">${o.e||''}</span><span>${o.t}</span></button>`;
+    }).join('') + `</div>`;
+  }
+  app.innerHTML = `<div class="screen"><div class="wrap">
+    <div class="qcount">${av(Q,'count')}</div>
+    <h2 class="q">${av(Q,'q')}</h2>
+    ${Q.sub?`<div class="qsub">${Q.sub}</div>`:''}
+    ${body}
+    <div class="navrow">
+      ${state.qi>0?`<button class="back" onclick="back()">← retour</button>`:''}
+      ${Q.type==='text'?`<button class="btn" style="margin-left:auto" onclick="submitText()">Continuer →</button>`:''}
+    </div>
+  </div></div>`;
+  if(Q.type==='text'){ const el=document.getElementById('txtin'); el.focus();
+    el.addEventListener('keydown',e=>{if(e.key==='Enter')submitText();}); }
+}
+
+function renderTeaser(){
+  const teaser = quickScore();
+  const ACT = ANGLE.key==='aiact';
+  const eyebrow = ACT ? "Premier constat" : "Profil cerné";
+  const h2 = ACT ? "L'AI Act révèle un problème plus profond." : "On a déjà une lecture de ton business.";
+  const p = ACT
+    ? "La vraie question : as-tu le contrôle de ton business ? On va le mesurer."
+    : "Place au diagnostic précis : où tu perds du temps et de l'argent.";
+  app.innerHTML = `<div class="screen"><div class="wrap">
+    <div class="gate-card">
+      <div class="eyebrow" style="margin-bottom:6px">${eyebrow}</div>
+      <div class="gate-score">${teaser}%</div>
+      <h2 class="serif">${h2}</h2>
+      <p>${p}</p>
+      <button class="btn" style="width:100%;justify-content:center" onclick="continueFromTeaser()">Continuer au diagnostic →</button>
+    </div>
+  </div></div>`;
+}
+
+function renderLoading(){
+  app.innerHTML = `<div class="screen"><div class="wrap" style="text-align:center;padding-top:70px">
+    <div class="spinner"></div>
+    <h2 class="serif" style="font-size:27px;margin-top:28px">Résultats en cours de calcul…</h2>
+    <p style="color:var(--muted);margin-top:10px" id="loadmsg">On analyse tes réponses sur les 5 axes.</p>
+  </div></div>`;
+  const msgs=["On analyse tes réponses sur les 5 axes.","On identifie tes points de fuite…","On sélectionne tes employés IA prioritaires…","On chiffre ton ROI…"];
+  let i=0; const el=document.getElementById('loadmsg');
+  const iv=setInterval(()=>{ i++; if(el&&msgs[i]) el.textContent=msgs[i]; if(i>=msgs.length-1) clearInterval(iv); }, 600);
+}
+
+function renderGate(){
+  app.innerHTML = `<div class="screen"><div class="wrap">
+    <div class="gate-card">
+      <div class="eyebrow" style="margin-bottom:6px">Ton diagnostic est prêt ✓</div>
+      <h2 class="serif">Débloque ton diagnostic complet</h2>
+      <p>${ANGLE.key==='aiact'
+        ? "Ton niveau d'exposition, les zones où tu n'as pas la main, et ton plan pour reprendre le contrôle — conforme et sous gouvernance. Où on te l'envoie ?"
+        : "Ton architecture d'employés IA personnalisée, ton ROI chiffré et ton plan d'implémentation. Où on te l'envoie ?"}</p>
+      <div class="gate-form">
+        <input class="txt" id="g_nom" placeholder="Nom complet" />
+        <input class="txt" id="g_email" placeholder="Email professionnel" />
+        <div class="tel-row">
+          <select class="txt tel-prefix" id="g_prefix">
+            <option value="+33" selected>🇫🇷 +33</option>
+            <option value="+32">🇧🇪 +32</option>
+            <option value="+41">🇨🇭 +41</option>
+            <option value="+352">🇱🇺 +352</option>
+            <option value="+1">🇨🇦 +1</option>
+            <option value="+212">🇲🇦 +212</option>
+            <option value="+213">🇩🇿 +213</option>
+            <option value="+216">🇹🇳 +216</option>
+            <option value="+221">🇸🇳 +221</option>
+            <option value="+225">🇨🇮 +225</option>
+            <option value="+971">🇦🇪 +971</option>
+          </select>
+          <input class="txt" id="g_tel" placeholder="Numéro de téléphone" inputmode="tel" />
+        </div>
+        <input class="txt" id="g_soc" placeholder="Nom de ta société" />
+      </div>
+      <label class="consent" id="consent-row">
+        <input type="checkbox" id="g_consent" />
+        <span>J'accepte d'être contacté à propos de mon diagnostic. Mes données restent confidentielles et ne sont jamais partagées.</span>
+      </label>
+      <button class="btn" style="width:100%;justify-content:center" onclick="submitGate()">Voir mon diagnostic →</button>
+      <div class="small-note">Aucun spam. Ton diagnostic + ton plan, c'est tout.</div>
+    </div>
+  </div></div>`;
+  document.getElementById('g_nom').focus();
+}
+function gval(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function gflag(id){const e=document.getElementById(id);if(e)e.style.borderColor='var(--wine2)';}
+function submitGate(){
+  const nom=gval('g_nom'),email=gval('g_email'),num=gval('g_tel'),soc=gval('g_soc');
+  const prefix=gval('g_prefix')||'+33';
+  const consent=document.getElementById('g_consent');
+  let ok=true;
+  if(!nom){gflag('g_nom');ok=false;}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){gflag('g_email');ok=false;}
+  if(!num||num.replace(/\D/g,'').length<6){gflag('g_tel');ok=false;}
+  if(!soc){gflag('g_soc');ok=false;}
+  if(consent && !consent.checked){ const row=document.getElementById('consent-row'); if(row) row.classList.add('err'); ok=false; }
+  if(!ok) return;
+  state.contact={nom,email,tel:prefix+' '+num,societe:soc};
+  const R=compute();
+  atSave(R); /* push lead complet Airtable (async) */
+  state.screen='result'; render();
+}
+
+/* ---------------- LOGIC ---------------- */
+function start(){ state.screen='q'; state.qi=0; render(); }
+function back(){ state.qi=Math.max(0,state.qi-1); state.screen='q'; render(); }
+function continueFromTeaser(){ state.qi=5; state.screen='q'; render(); window.scrollTo(0,0); }
+function continueCp(toIndex){ state.qi=toIndex; state.screen='q'; render(); window.scrollTo(0,0); }
+
+function renderCheckpoint(id){
+  const ACT = ANGLE.key==='aiact';
+  let html='';
+  if(id==='cp1'){
+    const avg=((state.answers.acquisition??0)+(state.answers.sales??0))/2;
+    const low=avg<=1.5;
+    const eyebrow = ACT ? "Point d'étape · le contrôle" : "Point d'étape · 2 axes sur 5";
+    const h2 = ACT ? (low?"Une grande partie de ton business t'échappe.":"Tu gardes déjà bien le contrôle.") : "Tu te situes ici.";
+    const barL = ACT ? "Subi · 70%" : "Manuel · 70%";
+    const barR = ACT ? "Maîtrisé · 30%" : "Auto · 30%";
+    const mark = ACT ? (low?'▲ Toi — côté subi':'▲ Toi — côté maîtrisé') : `▲ Toi — ${low?'côté manuel':'côté automatisé'}`;
+    const p = ACT
+      ? (low
+        ? "70% des entreprises opèrent encore à l'aveugle. Reprendre le contrôle, c'est le vrai chantier — la conformité n'est que le déclencheur."
+        : "Tu maîtrises déjà mieux que la majorité. On va voir jusqu'où pousser.")
+      : (low
+        ? "~70% des entreprises gèrent encore ça à la main. C'est là qu'une équipe d'employés IA change tout."
+        : "Tu es déjà devant la majorité. On va voir jusqu'où pousser.");
+    html=`
+      <div class="eyebrow" style="margin-bottom:6px">${eyebrow}</div>
+      <h2 class="serif" style="font-size:25px">${h2}</h2>
+      <div class="cpbar"><div class="seg l" style="width:70%">${barL}</div><div class="seg r" style="width:30%">${barR}</div></div>
+      <div class="cpmark">${mark}</div>
+      <p style="margin-top:14px;color:var(--muted)">${p}</p>
+      <button class="btn" style="width:100%;justify-content:center;margin-top:10px" onclick="continueCp(7)">Continuer →</button>`;
+  } else {
+    const dep=state.answers.dependance??0;
+    const low=dep<=1;
+    const eyebrow = ACT ? "Point d'étape · ta dépendance" : "Point d'étape · ta charge";
+    const h2 = ACT
+      ? (low?'Ton business repose entièrement sur toi.':'Ton business tient sans toi.')
+      : (low?'Tu travailles plus dur que 80% des dirigeants.':'Ton business tient sans toi.');
+    const p = ACT
+      ? (low
+        ? "Un business qui s'arrête sans toi, c'est un business que tu ne contrôles pas — impossible à mettre aux normes ou à déléguer. Reprendre le contrôle règle les deux."
+        : "Ton business tourne sans toi : tu es dans le top 20%. On va voir comment passer à 100% sous contrôle.")
+      : (low
+        ? "Quand tu débranches, ton business ralentit : il repose sur toi. C'est exactement ce qu'une équipe d'employés IA corrige."
+        : "Ton business tourne sans toi : tu es dans le top 20%. On va voir comment passer à 100%.");
+    html=`
+      <div class="eyebrow" style="margin-bottom:6px">${eyebrow}</div>
+      <h2 class="serif" style="font-size:25px">${h2}</h2>
+      <div class="gauge"><div class="fill" style="width:${low?80:20}%"></div></div>
+      <div class="cpmark">${low?'80% des dirigeants dans ta situation':'Top 20% des structures'}</div>
+      <p style="margin-top:14px;color:var(--muted)">${p}</p>
+      <button class="btn" style="width:100%;justify-content:center;margin-top:10px" onclick="continueCp(11)">Continuer le diagnostic →</button>`;
+  }
+  app.innerHTML=`<div class="screen"><div class="wrap"><div class="gate-card" style="text-align:left">${html}</div></div></div>`;
+}
+function pick(i){
+  const Q=QUESTIONS[state.qi];
+  const o=av(Q,'options')[i];
+  state.answers[Q.id] = (o.v!==undefined)?o.v:(o.focus!==undefined?o.focus:o.t);
+  setTimeout(advance,180);
+}
+function submitText(){
+  const el=document.getElementById('txtin');
+  if(!el.value.trim()){ el.style.borderColor='var(--wine2)'; el.focus(); return; }
+  state.answers[QUESTIONS[state.qi].id]=el.value.trim();
+  advance();
+}
+function advance(){
+  if(state.qi===4){ state.screen='teaser'; render(); window.scrollTo(0,0); return; } // après CA
+  if(state.qi===6){ state.screen='cp1'; render(); window.scrollTo(0,0); return; }   // après Vente
+  if(state.qi===10){ state.screen='cp2'; render(); window.scrollTo(0,0); return; }  // après Dépendance
+  if(state.qi >= QUESTIONS.length-1){
+    state.screen='loading'; render(); window.scrollTo(0,0);
+    setTimeout(()=>{ state.screen='gate'; render(); window.scrollTo(0,0); }, 3600);
+    return;
+  }
+  state.qi++; state.screen='q'; render(); window.scrollTo(0,0);
+}
+
+function quickScore(){
+  // teaser estimate from Q1 focus + type (pre-diagnostic) → playful number
+  const seed = (state.answers.taille==='solo'?28:38) + (state.answers.ca==='100K+'?14:state.answers.ca==='30-100K'?8:0);
+  return Math.min(62, Math.max(24, seed));
+}
+
+function compute(){
+  const a=state.answers;
+  const raw = {
+    acquisition: a.acquisition??0, sales: a.sales??0, delivery: a.delivery??0,
+    ops: a.ops??0, data: a.data??0, dep: a.dependance??0
+  };
+  const axes = {
+    acquisition: raw.acquisition,
+    sales: raw.sales,
+    delivery: raw.delivery,
+    ops: (raw.ops + raw.dep)/2,
+    data: raw.data
+  };
+  const pct = {}; Object.keys(axes).forEach(k=> pct[k]=Math.round(axes[k]/3*100));
+  const maturity = Math.round(Object.values(pct).reduce((x,y)=>x+y,0)/5);
+
+  // ROI
+  const mult = TEAM_MULT[a.taille]||1;
+  const hoursWeek = (HOURS_MAP[raw.acquisition]+HOURS_MAP[raw.sales]+HOURS_MAP[raw.delivery]+HOURS_MAP[raw.ops]+HOURS_MAP[raw.data])*mult;
+  const eurosYear = hoursWeek*WEEKS*RATE;
+  const etp = hoursWeek/35;
+
+  // KPIs
+  const caY = CA_ANNUAL[a.ca]||240000;
+  const team = TEAM_COUNT[a.taille]||3;
+  const revPerEmp = caY/team;
+  const revProj = revPerEmp*1.3;
+  const automNow = maturity;
+  const automTarget = Math.min(88, automNow+32);
+  const founderHours = Math.min(22, Math.round(6 + (3-raw.dep)*4 + Object.values(axes).filter(v=>v<=1).length*1.5));
+
+  // charges & gains
+  const cdiCount = ({'0':0,'1-3':2,'4-10':6,'10+':14})[a.cdi] ?? 0;
+  const masseSalariale = cdiCount*3500*12;
+  const toolMonthly = ({'<200':100,'200-500':350,'500-2000':1000,'2000+':3000})[a.budget_log]
+        ?? ({'solo':150,'2-10':500,'11-50':1500,'50+':3000}[a.taille] ?? 350);
+  const toolYear = toolMonthly*12;
+  const coutTotal = eurosYear + Math.round(toolYear*0.3);   // ce que ça coûte / an
+  const etape1 = coutTotal;                                  // réduire les charges
+  const etape2 = Math.round(caY*0.20);                       // revenu de croissance
+  const gainTotal = etape1 + etape2;                         // Y
+  const multNow = 3, multAI = 5;
+
+  // weakest axes (sorted)
+  const order = Object.keys(pct).sort((x,y)=>pct[x]-pct[y]);
+  const weakest3 = order.slice(0,3);
+
+  // profile
+  let profile;
+  const sd = (axes.sales+axes.acquisition)/2, dl=(axes.delivery+axes.ops)/2;
+  if(maturity>=70) profile='batisseur';
+  else if(maturity<35) profile='surmene';
+  else if(order[0]==='data') profile='instinctif';
+  else if(dl < sd) profile='sprinteur';
+  else profile='discret';
+
+  return {pct,maturity,hoursWeek,eurosYear,etp,revPerEmp,revProj,automNow,automTarget,founderHours,weakest3,order,profile,caY,team,
+    cdiCount,masseSalariale,toolYear,coutTotal,etape1,etape2,gainTotal,multNow,multAI};
+}
+
+const PROFILES = {
+  surmene:{name:"Le Surmené", truth:"Tu fais encore tout toi-même."},
+  sprinteur:{name:"Le Sprinteur", truth:"Tu vends plus vite que tu livres."},
+  discret:{name:"Le Discret", truth:"Tu livres un super travail. Mais on te connaît pas."},
+  instinctif:{name:"L'Instinctif", truth:"Tu pilotes au feeling, sans tableau de bord."},
+  batisseur:{name:"Le Bâtisseur", truth:"T'as déjà structuré. Prêt à passer à l'échelle."},
+};
+const PROFILE_SITUATION = {
+  surmene:(R,a,wl)=>`Aujourd'hui, ton business repose presque entièrement sur toi. La partie « ${wl} » te prend un temps considérable, et tant que tu restes le goulot, ta croissance est plafonnée par tes propres journées. Le vrai risque : t'épuiser sans jamais réussir à passer à l'échelle.`,
+  sprinteur:(R,a,wl)=>`Tu sais vendre — mais ta machine déraille après la signature. La partie « ${wl} » ne suit pas le rythme de ton acquisition. Résultat : soit tu freines ta croissance pour ne pas exploser, soit tu livres en mode pompier.`,
+  discret:(R,a,wl)=>`Ton travail est solide et tes clients satisfaits. Le problème est en amont : « ${wl} » reste artisanal, donc ton flux de nouveaux clients dépend trop du bouche-à-oreille. Tu mérites d'être beaucoup plus visible que tu ne l'es.`,
+  instinctif:(R,a,wl)=>`Tu avances vite, mais à l'instinct. « ${wl} » t'empêche de voir clairement où tu gagnes et où tu perds de l'argent. Tu décides au feeling là où des chiffres fiables te feraient gagner des points de marge.`,
+  batisseur:(R,a,wl)=>`Tu as déjà structuré l'essentiel — tu es dans le haut du panier. Il te reste une couche : transformer tes process en une véritable infrastructure d'employés IA. C'est ce qui sépare une belle boîte d'une boîte qui se revend très cher.`,
+};
+const AGENT_META = {
+  acquisition:{tools:"CRM · Email · Réseaux", roi:"+20-30% de leads"},
+  sales:{tools:"CRM · Agenda · Messagerie", roi:"+15-25% de conversion"},
+  delivery:{tools:"Gestion de projet · Stockage", roi:"−30% de temps de livraison"},
+  ops:{tools:"Facturation · Compta · Admin", roi:"1-2 ETP d'admin libérés"},
+  data:{tools:"Tous tes outils", roi:"+marge, décisions +rapides"},
+};
+
+function renderResult(){
+  const R=compute();
+  const a=state.answers;
+  const seg=a.type||'autre';
+  const P=PROFILES[R.profile];
+  const wl=AXIS_LABEL[R.order[0]];
+  const situation=(PROFILE_SITUATION[R.profile]||PROFILE_SITUATION.surmene)(R,a,wl);
+  const sub3=R.weakest3.map(ax=>({ax, A:AGENTS[ax], meta:AGENT_META[ax], uc:AGENTS[ax].uc[seg]||AGENTS[ax].uc.autre}));
+  const subShort=sub3.map(s=>({name:s.A.name.replace("Employé ",""), emoji:s.A.emoji}));
+  const ACT = ANGLE.key==='aiact';
+  // habillage par section (AI Act = fil "reprends le contrôle")
+  const T = {
+    s1label: ACT?"Ton niveau de contrôle":"Ton profil",
+    s2label: ACT?"Ton exposition":"Ce que ça te coûte",
+    s2h3: ACT?`Plus tu opères à l'aveugle, plus tu es <span style="color:var(--wine2)">exposé</span>.`:`Aujourd'hui, tu perds <span style="color:var(--wine2)">~${fmt(R.coutTotal)} €</span> par an.`,
+    s2close: ACT?"L'AI Act va t'imposer de tracer et justifier tes process. Sans contrôle : double peine — exposition réglementaire ET temps perdu. Reprendre la main règle les deux.":"Si rien ne change, tu restes le goulot de ta propre croissance — pendant que les entreprises équipées prennent l'avance.",
+    s3label: ACT?"Comment reprendre le contrôle":"Comment on règle ça",
+    s3h3: ACT?`Ton plan pour reprendre la main. Tu pourrais gagner <span style="color:var(--gold)">~${fmt(R.gainTotal)} €</span>.`:`Ton plan en 3 étapes. Tu pourrais gagner <span style="color:var(--gold)">~${fmt(R.gainTotal)} €</span>.`,
+    st1h: ACT?"Reprendre la main":"Réduire tes charges",
+    st1d: ACT?"On trace et on centralise tes process et tes données. Tu vois tout, tu contrôles tout.":"On automatise le manuel et on consolide tes outils. Tu paies moins pour produire plus.",
+    st2h: ACT?"Sécuriser & automatiser":"Augmenter ton bénéfice",
+    st2d: ACT?"Process conformes et tracés — et la capacité libérée te fait décrocher plus de contrats.":"Capacité libérée → tu décroches plus de contrats, avec la même équipe.",
+    st3d: ACT?"Une boîte sous contrôle, conforme et augmentée à l'IA se revend à un multiple bien supérieur.":"Tu possèdes ton infrastructure : une boîte augmentée à l'IA se revend à un multiple bien supérieur.",
+    s4label: ACT?"La nouvelle façon de garder le contrôle":"La nouvelle façon de piloter",
+    s4h3: ACT?"À l'aveugle, tout t'échappe. Avec une IA gouvernée, tu reprends la main.":"À la main, tout repose sur toi. Avec l'IA, ta boîte se pilote.",
+    s4apres: ACT?"Avec une infrastructure IA sous contrôle":"Avec une équipe d'employés IA",
+    s5label: ACT?"Ton infrastructure IA, sous contrôle":"Tes 3 employés IA prioritaires",
+    s5h3: ACT?"Les briques à installer — conformes, traçables, taillées pour ton activité.":"L'équipe à installer en premier — taillée pour ton activité.",
+    s5note: ACT?`Le tout orchestré et tracé par un <b style="color:var(--paper)">Directeur IA (COO)</b> — conforme par design.`:`Le tout orchestré par un <b style="color:var(--paper)">Directeur IA (COO)</b> — et tes collaborateurs reçoivent leur copilote pour aller 2-3x plus vite.`,
+    s6h3: ACT?"On construit ton plan de mise sous contrôle ensemble.":"On construit ton plan complet ensemble.",
+    s6p: ACT?"Réserve ton audit gratuit : on cartographie ton exposition et on te livre ton plan pour reprendre le contrôle — conforme et augmenté.":"Réserve ton audit gratuit : on cartographie ton cas précis et on te livre ton plan d'implémentation détaillé, chiffré.",
+  };
+  const benefits = ACT
+    ? [["🔒","Traçable & conforme"],["📈","Scale sans recruter"],["🎯","Tu sors de l'opérationnel"],["🔗","Branché à tes outils"],["🏆","Tu possèdes ta plateforme"]]
+    : [["🌙","Tourne 24/7"],["📈","Scale sans recruter"],["🎯","Tu sors de l'opérationnel"],["🔗","Branché à tes outils"],["🏆","Tu possèdes ta plateforme"]];
+
+  app.innerHTML = `<div class="screen"><div class="wrap wide">
+
+    <!-- ① VERDICT PERSONNALISÉ -->
+    <div class="result-section verdict">
+      <div class="rs-label" style="text-align:center">${T.s1label}</div>
+      <div class="profile serif">${P.name}</div>
+      <div class="ptruth">${P.truth}</div>
+      <div class="radar-box">${radarSVG(R.pct)}</div>
+      <p class="situation">${situation}</p>
+    </div>
+
+    <!-- ② CE QUE ÇA TE COÛTE -->
+    <div class="result-section card-blk wine">
+      <div class="rs-label">${T.s2label}</div>
+      <h3 class="rh">${T.s2h3}</h3>
+      <div class="cost-lines">
+        <div class="cl"><span>⏱️ Temps humain sur des tâches automatisables</span><b>${fmt(R.eurosYear)} €/an</b></div>
+        <div class="cl"><span>🧰 Outils sous-exploités (${fmt(R.toolYear)} €/an)</span><b>${fmt(Math.round(R.toolYear*0.3))} €/an</b></div>
+        ${R.masseSalariale?`<div class="cl"><span>👥 Masse salariale portée sur du répétitif</span><b>${fmt(R.masseSalariale)} €/an</b></div>`:''}
+      </div>
+      <p class="situation" style="text-align:left;margin-top:14px">${T.s2close}</p>
+    </div>
+
+    <!-- ③ LE PLAN EN 3 ÉTAPES -->
+    <div class="result-section">
+      <div class="rs-label">${T.s3label}</div>
+      <h3 class="rh">${T.s3h3}</h3>
+      <div class="steps3">
+        <div class="step3"><div class="stepnum">1</div><div class="st-h">${T.st1h}</div><div class="st-v">${fmt(R.etape1)} €/an</div><div class="st-d">${T.st1d}</div></div>
+        <div class="step3"><div class="stepnum">2</div><div class="st-h">${T.st2h}</div><div class="st-v">+${fmt(R.etape2)} €/an</div><div class="st-d">${T.st2d}</div></div>
+        <div class="step3"><div class="stepnum">3</div><div class="st-h">Valoriser ta boîte</div><div class="st-v">×${R.multNow} → ×${R.multAI}</div><div class="st-d">${T.st3d}</div></div>
+      </div>
+    </div>
+
+    <!-- ④ MANUEL vs IA + SCHÉMA -->
+    <div class="result-section card-blk">
+      <div class="rs-label">${T.s4label}</div>
+      <h3 class="rh">${T.s4h3}</h3>
+      <div class="schema-block">
+        <div class="schema-col"><div class="sc-title avant">À la main</div><div class="diagram-box">${avantSVG()}</div></div>
+        <div class="schema-col"><div class="sc-title apres">${T.s4apres}</div><div class="diagram-box">${newModelSVG(subShort)}</div></div>
+      </div>
+      <div class="benefits">
+        ${benefits.map(b=>`<div class="benefit"><span>${b[0]}</span> ${b[1]}</div>`).join('')}
+      </div>
+    </div>
+
+    <!-- ⑤ TES AGENTS -->
+    <div class="result-section">
+      <div class="rs-label">${T.s5label}</div>
+      <h3 class="rh">${T.s5h3}</h3>
+      <div class="agent-list">
+        ${sub3.map(s=>`<div class="acard">
+          <div class="ic">${s.A.emoji}</div>
+          <div class="acard-body">
+            <div class="an">${s.A.name}</div>
+            <div class="au">${s.uc}</div>
+            <div class="acard-meta"><span>🔗 ${s.meta.tools}</span><span class="roi">${s.meta.roi}</span></div>
+          </div>
+        </div>`).join('')}
+      </div>
+      <div class="small-note" style="margin-top:14px">${T.s5note}</div>
+    </div>
+
+    <!-- ⑥ CTA -->
+    <div class="cta-final">
+      <div class="rs-label" style="text-align:center">Étape suivante</div>
+      <h3>${T.s6h3}</h3>
+      <p>${T.s6p}</p>
+      <button class="btn" onclick="bookAudit()">Réserver mon audit gratuit →</button>
+      <div class="small-note">30 minutes · sans engagement</div>
+    </div>
+
+  </div></div>`;
+  window.scrollTo(0,0);
+}
+
+function bookAudit(){
+  const c=state.contact||{};
+  const url=CALENDLY_URL+'?email='+encodeURIComponent(c.email||'')+'&name='+encodeURIComponent(c.nom||'');
+  if(window.Calendly){ Calendly.initPopupWidget({url}); } else { window.open(url,'_blank'); }
+}
+
+/* ---------------- RADAR SVG ---------------- */
+function radarSVG(pct){
+  const axes=['acquisition','sales','delivery','ops','data'];
+  const labels=['Acquisition','Vente','Livraison','Ops','Pilotage'];
+  const cx=150,cy=150,r=105;
+  const ang=i=>(-90 + i*72)*Math.PI/180;
+  const pt=(i,rad)=>[cx+Math.cos(ang(i))*rad, cy+Math.sin(ang(i))*rad];
+  let grid='';
+  [0.25,0.5,0.75,1].forEach(f=>{
+    const p=axes.map((_,i)=>pt(i,r*f).join(',')).join(' ');
+    grid+=`<polygon points="${p}" fill="none" stroke="#d9d2c6" stroke-width="1"/>`;
+  });
+  let spokes='';
+  axes.forEach((_,i)=>{ const[x,y]=pt(i,r); spokes+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#d9d2c6" stroke-width="1"/>`; });
+  const dp=axes.map((ax,i)=>pt(i, r*Math.max(0.05,pct[ax]/100)).join(',')).join(' ');
+  let lab='';
+  axes.forEach((ax,i)=>{ let[x,y]=pt(i,r+22); const anchor=Math.abs(x-cx)<10?'middle':(x>cx?'start':'end');
+    lab+=`<text x="${x}" y="${y}" fill="#57534c" font-size="12" font-family="Sora" text-anchor="${anchor}" dominant-baseline="middle">${labels[i]}</text>`;
+    lab+=`<text x="${x}" y="${y+14}" fill="#141414" font-size="11" font-family="Fraunces" font-weight="600" text-anchor="${anchor}">${pct[ax]}%</text>`;
+  });
+  return `<svg viewBox="-52 -46 404 392" width="300" height="300" role="img" aria-label="radar" style="max-width:100%;height:auto">
+    ${grid}${spokes}
+    <polygon points="${dp}" fill="rgba(20,20,20,.10)" stroke="#141414" stroke-width="2"/>
+    ${axes.map((ax,i)=>{const[x,y]=pt(i,r*Math.max(0.05,pct[ax]/100));return `<circle cx="${x}" cy="${y}" r="3.5" fill="#141414"/>`}).join('')}
+    ${lab}
+  </svg>`;
+}
+
+/* ---------------- BEFORE/AFTER SVG ---------------- */
+/* silhouette humaine claire : tête + épaules */
+function personIcon(cx, cy, s, fill){
+  const hr=(8.5*s).toFixed(1);
+  const hx=(cx-15*s).toFixed(1), hx2=(cx+15*s).toFixed(1);
+  const top=(cy+1*s).toFixed(1), bot=(cy+15*s).toFixed(1);
+  return `<circle cx="${cx}" cy="${(cy-7*s).toFixed(1)}" r="${hr}" fill="${fill}"/>`+
+    `<path d="M${hx},${bot} Q${hx},${top} ${cx},${top} Q${hx2},${top} ${hx2},${bot} Z" fill="${fill}"/>`;
+}
+
+/* À LA MAIN — un humain (toi) au centre, tout converge sur lui */
+function avantSVG(){
+  const tasks=[{x:62,y:52,t:'Prospection'},{x:180,y:38,t:'Vente'},{x:298,y:52,t:'Admin'},{x:66,y:140,t:'Support'},{x:294,y:140,t:'Compta'}];
+  const px=180, py=196;
+  let pills='';
+  tasks.forEach(tk=>{ const w=tk.t.length*6.4+22;
+    pills+=`<g><rect x="${tk.x-w/2}" y="${tk.y-13}" width="${w}" height="26" rx="13" fill="#fff" stroke="#c5beb2" stroke-width="1.2"/>
+      <text x="${tk.x}" y="${tk.y+4}" fill="#57534c" font-size="11" font-family="Sora" text-anchor="middle">${tk.t}</text>
+      <line x1="${tk.x}" y1="${tk.y+13}" x2="${(px+(tk.x-px)*0.22).toFixed(0)}" y2="${py-30}" stroke="#cfc8bc" stroke-width="1.1" marker-end="url(#ar)"/></g>`;
+  });
+  return `<svg class="dia mini" viewBox="0 0 360 300" role="img" aria-label="à la main">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1,1 L7,4 L1,7" fill="none" stroke="#b8b2a6" stroke-width="1.2"/></marker></defs>
+    ${pills}
+    ${personIcon(px,py,1.6,'#141414')}
+    <text x="${px}" y="${py+46}" fill="#141414" font-size="12.5" font-family="Sora" text-anchor="middle" font-weight="600">Toi</text>
+    <text x="${px}" y="${py+66}" fill="#908b82" font-size="11.5" font-family="Sora" text-anchor="middle">Tout repose sur toi.</text>
+  </svg>`;
+}
+
+/* AVEC EMPLOYÉS IA — toi (humain) pilotes, 3 employés IA exécutent */
+function newModelSVG(sub){
+  let d=0; const dn=()=>(d+=0.14).toFixed(2);
+  const cx=180, py=42, dirY=114, ey=198, ex=[68,180,292];
+  const dir=`<g class="dn" style="animation-delay:${dn()}s"><rect x="${cx-66}" y="${dirY}" width="132" height="38" rx="11" fill="#141414"/><text x="${cx}" y="${dirY+24}" fill="#fff" font-size="12.5" font-family="Sora" text-anchor="middle" font-weight="600">Directeur IA</text><line x1="${cx}" y1="${py+48}" x2="${cx}" y2="${dirY-2}" stroke="#141414" stroke-width="1.5" marker-end="url(#arw2)"/></g>`;
+  const emps=ex.map((x,i)=>{ const o=sub[i]||{name:'Employé',emoji:'🤖'};
+    return `<g class="dn" style="animation-delay:${dn()}s">
+      <rect x="${x-50}" y="${ey}" width="100" height="48" rx="12" fill="#fff" stroke="#141414" stroke-width="1.4"/>
+      <text x="${x}" y="${ey+22}" font-size="16" text-anchor="middle">${o.emoji}</text>
+      <text x="${x}" y="${ey+39}" fill="#141414" font-size="10" font-family="Sora" text-anchor="middle" font-weight="600">${o.name.slice(0,13)}</text>
+      <line x1="${cx}" y1="${dirY+38}" x2="${x}" y2="${ey-2}" stroke="#141414" stroke-width="1.2" marker-end="url(#arw2)"/></g>`;
+  }).join('');
+  return `<svg class="dia mini dia-anim" viewBox="0 0 360 300" role="img" aria-label="avec une équipe d'employés IA">
+    <defs><marker id="arw2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1,1 L7,4 L1,7" fill="none" stroke="#141414" stroke-width="1.3"/></marker></defs>
+    <g class="dn" style="animation-delay:${dn()}s">${personIcon(cx,py,1.5,'#141414')}<text x="${cx}" y="${py+33}" fill="#141414" font-size="12.5" font-family="Sora" text-anchor="middle" font-weight="600">Toi</text></g>
+    ${dir}
+    ${emps}
+    <text x="${cx}" y="280" fill="#908b82" font-size="11.5" font-family="Sora" text-anchor="middle">Ils exécutent. Tu pilotes.</text>
+  </svg>`;
+}
+
+/* ---------------- INIT ---------------- */
+// aperçu direct de la page résultat : ?preview=result
+if(new URLSearchParams(location.search).get('preview')==='result'){
+  state.answers={type:'agence',douleur:'sales',taille:'2-10',cdi:'1-3',ca:'30-100K',acquisition:1,sales:0,delivery:1,ops:0,data:1,dependance:0,intention:'A'};
+  state.contact={nom:'Aperçu',email:'preview@kalvi.ai',tel:'+33 6',societe:'Kalvi'};
+  state.screen='result';
+}
+render();
+</script>
+</body>
+</html>
